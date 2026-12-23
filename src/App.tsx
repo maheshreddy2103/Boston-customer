@@ -1,76 +1,42 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Bot,
-  BriefcaseBusiness,
-  CalendarClock,
   Check,
   CheckCircle2,
-  Clock3,
   Code2,
   Compass,
   Copy,
-  FileText,
-  Layers,
-  LifeBuoy,
+  FolderOpen,
   LockKeyhole,
-  LogOut,
   Megaphone,
   MessageSquare,
   Palette,
+  Receipt,
   Recycle,
   ShieldCheck,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-
-type Customer = { id: number; name: string; organisation: string; email: string };
-type Project = {
-  id: number | string;
-  name: string;
-  description: string;
-  status: string;
-  progress: number;
-  nextMilestone: string;
-  updatedAt: string;
-};
-type Milestone = {
-  id: number | string;
-  projectId: number | string;
-  title: string;
-  description: string;
-  dueDate: string | null;
-  status: string;
-};
-type Update = {
-  id: number | string;
-  projectId: number | string;
-  projectName: string;
-  message: string;
-  createdAt: string;
-};
-type Ticket = {
-  id: number | string;
-  subject: string;
-  message: string;
-  status: string;
-  createdAt: string;
-};
-type TicketMessage = {
-  id: number | string;
-  ticketId: number | string;
-  authorType: "customer" | "staff";
-  authorName: string;
-  message: string;
-  createdAt: string;
-};
+import {
+  CustomerDashboard,
+  type Customer,
+  type CustomerDocument,
+  type CustomerInvoice,
+  type CustomerNotification,
+  type CustomerPayment,
+  type Milestone,
+  type Project,
+  type Ticket,
+  type TicketMessage,
+  type Update,
+} from "./CustomerDashboard";
 
 const API = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 const BASE = import.meta.env.BASE_URL;
 
 // Demo credentials are ONLY read from non-committed environment variables in dev or explicit demo mode.
-// Never hardcode credentials in production frontend source.
 const DEMO_MODE_ENABLED = Boolean(
   (import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO === "true") &&
   import.meta.env.VITE_DEMO_EMAIL &&
@@ -86,13 +52,7 @@ const SERVICES = [
     solution: "Web & software development",
     title: "Web & Software Development",
     summary: "Responsive business websites, custom platforms, web applications and API integrations engineered around how your organisation operates.",
-    items: [
-      "Business websites",
-      "E-commerce websites",
-      "Web applications",
-      "Custom software",
-      "API development",
-    ],
+    items: ["Business websites", "E-commerce websites", "Web applications", "Custom software", "API development"],
   },
   {
     icon: Megaphone,
@@ -100,13 +60,7 @@ const SERVICES = [
     solution: "Digital marketing",
     title: "Digital Marketing & Growth",
     summary: "Structured search, social, paid advertising and content programmes aligned with audience, budget and measurable enquiry goals.",
-    items: [
-      "Search engine optimization",
-      "Social media marketing",
-      "Paid advertising",
-      "Content marketing",
-      "Analytics",
-    ],
+    items: ["Search engine optimization", "Social media marketing", "Paid advertising", "Content marketing", "Analytics"],
   },
   {
     icon: Palette,
@@ -114,13 +68,7 @@ const SERVICES = [
     solution: "Creative & design",
     title: "Creative & Design",
     summary: "Clear, consistent visual communication spanning corporate brand identity, promotional graphics and video production.",
-    items: [
-      "Logo design",
-      "Brand identity",
-      "Social media creatives",
-      "Posters and banners",
-      "Video editing and production",
-    ],
+    items: ["Logo design", "Brand identity", "Social media creatives", "Posters and banners", "Video editing and production"],
   },
   {
     icon: Bot,
@@ -128,13 +76,7 @@ const SERVICES = [
     solution: "AI & automation",
     title: "AI & Automation",
     summary: "Practical AI applications, chatbots and workflow automation designed to reduce repetitive work with defined human oversight.",
-    items: [
-      "AI chatbots",
-      "Business workflow automation",
-      "AI video creation",
-      "Intelligent integrations",
-      "Custom AI solutions",
-    ],
+    items: ["AI chatbots", "Business workflow automation", "AI video creation", "Intelligent integrations", "Custom AI solutions"],
   },
 ];
 
@@ -178,33 +120,17 @@ const CATEGORIES = [
 ];
 
 const STEPS = [
-  {
-    step: "01",
-    title: "Browse & select a service",
-    description: "Explore Boston Picks services and Scrapify.ai, then submit your project requirements below.",
-  },
-  {
-    step: "02",
-    title: "Proposal & defined scope",
-    description: "Our team reviews your goals and confirms deliverables, milestones and support scope.",
-  },
-  {
-    step: "03",
-    title: "Activate your portal",
-    description: "Receive a secure 24-hour invitation link to create your password and enter your private workspace.",
-  },
-  {
-    step: "04",
-    title: "Track delivery live",
-    description: "Follow project progress, upcoming milestones, updates and direct support conversations in one place.",
-  },
+  { step: "01", title: "Browse & select a service", description: "Explore Boston Picks services and Scrapify.ai, then submit your project requirements below." },
+  { step: "02", title: "Proposal & defined scope", description: "Our team reviews your goals and confirms deliverables, milestones and support scope." },
+  { step: "03", title: "Activate your portal", description: "Receive a secure 24-hour invitation link to create your password and enter your private workspace." },
+  { step: "04", title: "Track delivery live", description: "Follow project progress, milestones, documents, invoices and support conversations in one place." },
 ];
 
 const PORTAL_HIGHLIGHTS = [
   { icon: TrendingUp, title: "Live project progress", description: "See status, completion percentage and upcoming milestones for every active engagement." },
-  { icon: Layers, title: "Milestones & deadlines", description: "Track structured delivery phases with clear due dates and status updates from your team." },
-  { icon: FileText, title: "Published updates", description: "Read dated progress notes shared directly by Boston Picks project leads and administrators." },
-  { icon: MessageSquare, title: "Direct support threads", description: "Open support requests and track two-way replies with Boston Picks in one organised history." },
+  { icon: FolderOpen, title: "Shared documents", description: "Download project deliverables and securely upload requested files." },
+  { icon: Receipt, title: "Invoices & payments", description: "View issued invoices, payment history and outstanding balances." },
+  { icon: MessageSquare, title: "Direct support threads", description: "Open support requests and track two-way replies with Boston Picks." },
 ];
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -222,16 +148,11 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error("Cannot reach the shared Boston Picks API. Check that the API is running and connected to PostgreSQL.");
   }
   if (!response.headers.get("content-type")?.includes("application/json")) {
-    throw new Error(`The Boston Picks API returned a non-JSON response (HTTP ${response.status}). Check the API service and its PostgreSQL connection.`);
+    throw new Error(`The Boston Picks API returned a non-JSON response (HTTP ${response.status}).`);
   }
-  let data: { message?: string };
-  try {
-    const payload: unknown = await response.json();
-    if (!payload || typeof payload !== "object") throw new Error("Invalid API response.");
-    data = payload as { message?: string };
-  } catch {
-    throw new Error("The Boston Picks API returned invalid JSON. Check the API service logs.");
-  }
+  const payload: unknown = await response.json();
+  if (!payload || typeof payload !== "object") throw new Error("Invalid API response.");
+  const data = payload as { message?: string };
   if (!response.ok) throw new Error(data.message || "Request failed.");
   return data as T;
 }
@@ -249,13 +170,48 @@ function formatDate(value: string | null) {
   return new Date(value).toLocaleDateString();
 }
 
+function formatMoney(cents: number | string, currency = "USD") {
+  const num = Number(cents || 0) / 100;
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(num);
+  } catch {
+    return `${currency} ${num.toFixed(2)}`;
+  }
+}
+
+function downloadInvoiceText(invoice: CustomerInvoice, customer: Customer) {
+  const lines = [
+    "BOSTON PICKS — INVOICE SUMMARY",
+    "================================",
+    `Invoice Number: ${invoice.invoiceNumber}`,
+    `Status: ${invoice.status.toUpperCase()}`,
+    `Title: ${invoice.title}`,
+    invoice.projectName ? `Project: ${invoice.projectName}` : "",
+    `Billed To: ${customer.name} (${customer.organisation})`,
+    `Email: ${customer.email}`,
+    `Amount: ${formatMoney(invoice.amountCents, invoice.currency)}`,
+    invoice.dueDate ? `Due Date: ${formatDate(invoice.dueDate)}` : "",
+    invoice.notes ? `Notes: ${invoice.notes}` : "",
+  ].filter(Boolean).join("\n");
+  const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${invoice.invoiceNumber}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function App() {
   const params = new URLSearchParams(location.search);
   const initialActivation = params.get("activate") === "1" || location.pathname.endsWith("/activate");
-  const initialAuthView = initialActivation || params.get("login") === "1" || location.pathname.endsWith("/login");
+  const initialReset = params.get("reset") === "1";
+  const initialAuthView = initialActivation || initialReset || params.get("login") === "1" || location.pathname.endsWith("/login");
 
   const [showAuth, setShowAuth] = useState(initialAuthView);
-  const [activation, setActivation] = useState(initialActivation);
+  const [authMode, setAuthMode] = useState<"login" | "activate" | "forgot" | "reset">(
+    initialActivation ? "activate" : initialReset ? "reset" : "login",
+  );
   const [token, setToken] = useState(params.get("token") || "");
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -263,15 +219,15 @@ export default function App() {
   const [updates, setUpdates] = useState<Update[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [ticketMessages, setTicketMessages] = useState<TicketMessage[]>([]);
+  const [documents, setDocuments] = useState<CustomerDocument[]>([]);
+  const [invoices, setInvoices] = useState<CustomerInvoice[]>([]);
+  const [payments, setPayments] = useState<CustomerPayment[]>([]);
+  const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmNewPassword, setConfirmNewPassword] = useState("");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  const [portalLoading, setPortalLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -291,25 +247,32 @@ export default function App() {
   const [inqError, setInqError] = useState("");
   const [inqNotice, setInqNotice] = useState("");
 
-  async function loadPortal() {
-    const data = await api<{
-      customer: Customer;
-      projects: Project[];
-      milestones: Milestone[];
-      updates: Update[];
-      tickets: Ticket[];
-      ticketMessages: TicketMessage[];
-    }>("/api/client/portal");
-    setCustomer(data.customer);
-    setProjects(data.projects);
-    setMilestones(data.milestones);
-    setUpdates(data.updates);
-    setTickets(data.tickets);
-    setTicketMessages(data.ticketMessages);
-  }
+  const loadPortal = useCallback(async () => {
+    setPortalLoading(true);
+    try {
+      const [portal, docs, fin, notifs] = await Promise.all([
+        api<{ customer: Customer; projects: Project[]; milestones: Milestone[]; updates: Update[]; tickets: Ticket[]; ticketMessages: TicketMessage[] }>("/api/client/portal"),
+        api<{ documents: CustomerDocument[] }>("/api/client/documents").catch(() => ({ documents: [] })),
+        api<{ invoices: CustomerInvoice[]; payments: CustomerPayment[] }>("/api/client/invoices").catch(() => ({ invoices: [], payments: [] })),
+        api<{ notifications: CustomerNotification[] }>("/api/client/notifications").catch(() => ({ notifications: [] })),
+      ]);
+      setCustomer(portal.customer);
+      setProjects(portal.projects);
+      setMilestones(portal.milestones);
+      setUpdates(portal.updates);
+      setTickets(portal.tickets);
+      setTicketMessages(portal.ticketMessages);
+      setDocuments(docs.documents);
+      setInvoices(fin.invoices);
+      setPayments(fin.payments);
+      setNotifications(notifs.notifications);
+    } finally {
+      setPortalLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (initialActivation) return;
+    if (initialActivation || initialReset) return;
     api<{ customer: Customer }>("/api/client/auth/me")
       .then(() => loadPortal())
       .catch((reason: unknown) => {
@@ -317,21 +280,15 @@ export default function App() {
           setError(reason instanceof Error ? reason.message : "Customer portal could not connect.");
         }
       });
-  }, [initialActivation, initialAuthView]);
+  }, [initialActivation, initialReset, initialAuthView]);
 
   function openLogin() {
-    setError("");
-    setNotice("");
-    setActivation(false);
-    setShowAuth(true);
+    setError(""); setNotice(""); setAuthMode("login"); setShowAuth(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function backToHome() {
-    setError("");
-    setNotice("");
-    setActivation(false);
-    setShowAuth(false);
+    setError(""); setNotice(""); setAuthMode("login"); setShowAuth(false);
     if (location.search || location.pathname.endsWith("/login") || location.pathname.endsWith("/activate")) {
       history.replaceState({}, "", BASE);
     }
@@ -339,14 +296,8 @@ export default function App() {
   }
 
   function enquireForService(solution: string, category = "Request a proposal") {
-    setInqSolution(solution);
-    setInqCategory(category);
-    setInqError("");
-    setInqNotice("");
-    const section = document.getElementById("enquire");
-    if (section) {
-      section.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    setInqSolution(solution); setInqCategory(category); setInqError(""); setInqNotice("");
+    document.getElementById("enquire")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function copyDemoValue(field: "email" | "password", value: string) {
@@ -359,297 +310,91 @@ export default function App() {
   }
 
   function fillDemoCredentials() {
-    setEmail(DEMO_EMAIL);
-    setPassword(DEMO_PASSWORD);
-    setError("");
+    setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); setError("");
     setNotice("Demo credentials filled. Click Sign in to enter the customer workspace.");
   }
 
   async function submitAuth(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
-    setError("");
-    setNotice("");
+    setBusy(true); setError(""); setNotice("");
     try {
-      if (activation) {
+      if (authMode === "activate") {
         if (password !== confirm) throw new Error("Passwords do not match.");
-        const result = await api<{ message: string }>("/api/client/auth/activate", {
-          method: "POST",
-          body: JSON.stringify({ token, password }),
-        });
-        setNotice(result.message);
-        setActivation(false);
-        history.replaceState({}, "", BASE);
-        setPassword("");
-        setConfirm("");
+        const res = await api<{ message: string }>("/api/client/auth/activate", { method: "POST", body: JSON.stringify({ token, password }) });
+        setNotice(res.message); setAuthMode("login"); setPassword(""); setConfirm(""); history.replaceState({}, "", BASE);
+      } else if (authMode === "forgot") {
+        const res = await api<{ message: string }>("/api/client/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+        setNotice(res.message);
+      } else if (authMode === "reset") {
+        if (password !== confirm) throw new Error("Passwords do not match.");
+        const res = await api<{ message: string }>("/api/client/auth/reset-password", { method: "POST", body: JSON.stringify({ token, newPassword: password }) });
+        setNotice(res.message); setAuthMode("login"); setPassword(""); setConfirm(""); setToken(""); history.replaceState({}, "", BASE);
       } else {
-        const result = await api<{ customer: Customer }>("/api/client/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ email, password }),
-        });
-        setCustomer(result.customer);
-        setPassword("");
-        setShowAuth(false);
+        const res = await api<{ customer: Customer }>("/api/client/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+        setCustomer(res.customer); setPassword(""); setShowAuth(false);
         await loadPortal();
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to complete sign-in.");
-    } finally {
-      setBusy(false);
-    }
+      setError(reason instanceof Error ? reason.message : "Unable to complete request.");
+    } finally { setBusy(false); }
   }
 
   async function submitEnquiry(event: FormEvent) {
     event.preventDefault();
-    setInqBusy(true);
-    setInqError("");
-    setInqNotice("");
+    setInqBusy(true); setInqError(""); setInqNotice("");
     try {
-      const result = await api<{ message: string }>("/api/contact", {
+      const res = await api<{ message: string }>("/api/contact", {
         method: "POST",
         body: JSON.stringify({
-          name: inqName,
-          organisation: inqOrg,
-          email: inqEmail,
-          phone: inqPhone,
-          industry: inqIndustry,
-          solution: inqSolution,
-          category: inqCategory,
-          message: inqMessage,
-          website: inqWebsite,
+          name: inqName, organisation: inqOrg, email: inqEmail, phone: inqPhone,
+          industry: inqIndustry, solution: inqSolution, category: inqCategory,
+          message: inqMessage, website: inqWebsite,
         }),
       });
-      setInqNotice(result.message);
-      setInqName("");
-      setInqOrg("");
-      setInqEmail("");
-      setInqPhone("");
-      setInqMessage("");
-      setInqWebsite("");
+      setInqNotice(res.message);
+      setInqName(""); setInqOrg(""); setInqEmail(""); setInqPhone(""); setInqMessage(""); setInqWebsite("");
     } catch (reason) {
       setInqError(reason instanceof Error ? reason.message : "Could not submit your enquiry right now.");
-    } finally {
-      setInqBusy(false);
-    }
+    } finally { setInqBusy(false); }
   }
 
   async function signOut() {
-    setError("");
-    try {
-      await api("/api/client/auth/logout", { method: "POST" });
-      setNotice("You have signed out.");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to sign out.");
-    } finally {
-      setCustomer(null);
-      setProjects([]);
-      setMilestones([]);
-      setUpdates([]);
-      setTickets([]);
-      setTicketMessages([]);
+    try { await api("/api/client/auth/logout", { method: "POST" }); setNotice("You have signed out."); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to sign out."); }
+    finally {
+      setCustomer(null); setProjects([]); setMilestones([]); setUpdates([]);
+      setTickets([]); setTicketMessages([]); setDocuments([]); setInvoices([]); setPayments([]); setNotifications([]);
       setShowAuth(false);
-    }
-  }
-
-  async function sendTicket(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const result = await api<{ message: string }>("/api/client/tickets", {
-        method: "POST",
-        body: JSON.stringify({ subject, message }),
-      });
-      setNotice(result.message);
-      setSubject("");
-      setMessage("");
-      await loadPortal();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to submit support request.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function changePassword(event: FormEvent) {
-    event.preventDefault();
-    setError("");
-    setNotice("");
-    if (newPassword !== confirmNewPassword) {
-      setError("New passwords do not match.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const result = await api<{ message: string }>("/api/client/auth/password", {
-        method: "POST",
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-      setNotice(result.message);
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmNewPassword("");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to update password.");
-    } finally {
-      setBusy(false);
     }
   }
 
   // Signed-in Customer Dashboard
   if (customer) {
-    const upcomingMilestones = milestones
-      .filter((item) => item.status !== "completed")
-      .sort((a, b) => (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31"));
-    const projectNameById = new Map(projects.map((p) => [String(p.id), p.name]));
-
     return (
-      <div className="layout">
-        <aside className="sidebar">
-          <a className="brand" href={BASE} aria-label="Boston Picks Customer Portal">
-            <img className="brand-mark" src={`${BASE}boston-picks-mark-light.svg`} alt="" aria-hidden="true" />
-            <span className="brand-word">Boston <b>Picks</b><small>CUSTOMER PORTAL</small></span>
-          </a>
-          <span className="eyebrow">CUSTOMER PORTAL</span>
-          <div className="profile">
-            <div className="avatar">{customer.name.slice(0, 1).toUpperCase()}</div>
-            <b>{customer.name}</b>
-            <small>{customer.organisation}</small>
-            <small className="profile-email">{customer.email}</small>
-          </div>
-          <a href="#projects">My projects</a>
-          <a href="#milestones">Upcoming milestones</a>
-          <a href="#updates">Recent updates</a>
-          <a href="#support">Support tickets</a>
-          <a href="#account">Account &amp; security</a>
-          <button className="signout" onClick={() => void signOut()}><LogOut size={16} /> Sign out</button>
-        </aside>
-
-        <main className="main">
-          <header className="top">
-            <div>
-              <span className="eyebrow">CUSTOMER WORKSPACE · {customer.organisation.toUpperCase()}</span>
-              <h1>Welcome, {customer.name.split(" ")[0]}.</h1>
-              <p>Track project progress, upcoming milestones, recent updates and support conversations for {customer.organisation}.</p>
-            </div>
-            <span className="secure"><ShieldCheck size={16} /> Secure session</span>
-          </header>
-
-          {error && <p className="error dash-alert" role="alert">{error}</p>}
-          {notice && <p className="notice dash-alert" role="status">{notice}</p>}
-
-          <div className="stats">
-            <article><span>Active projects</span><b>{projects.filter((project) => project.status !== "completed").length}</b></article>
-            <article><span>Completed projects</span><b>{projects.filter((project) => project.status === "completed").length}</b></article>
-            <article><span>Upcoming milestones</span><b>{upcomingMilestones.length}</b></article>
-            <article><span>Support tickets</span><b>{tickets.length}</b></article>
-          </div>
-
-          <section className="panel" id="projects">
-            <div className="panel-title"><h2><BriefcaseBusiness /> Your projects</h2><span>{projects.length} total</span></div>
-            {projects.length ? projects.map((project) => {
-              const projectMilestones = milestones.filter((item) => String(item.projectId) === String(project.id));
-              return (
-                <article className="project" key={project.id}>
-                  <div className="project-head">
-                    <div><small className="status">{project.status.replaceAll("_", " ")}</small><h3>{project.name}</h3><p>{project.description || "Your Boston Picks delivery project."}</p></div>
-                    <b>{project.progress}%</b>
-                  </div>
-                  <div className="progress" role="progressbar" aria-valuenow={project.progress} aria-valuemin={0} aria-valuemax={100}>
-                    <i style={{ width: `${project.progress}%` }} />
-                  </div>
-                  <small className="muted"><Clock3 size={14} /> Next milestone: {project.nextMilestone || "To be confirmed"} · Updated {formatDate(project.updatedAt)}</small>
-                  {projectMilestones.length > 0 && (
-                    <div className="milestones">
-                      <b>Milestones</b>
-                      {projectMilestones.map((milestone) => (
-                        <div className="milestone" key={milestone.id}>
-                          <span><strong>{milestone.title}</strong>{milestone.description && <small>{milestone.description}</small>}</span>
-                          <small className={`ms-pill ms-${milestone.status}`}>{milestone.status.replaceAll("_", " ")}{milestone.dueDate ? ` · Due ${formatDate(milestone.dueDate)}` : ""}</small>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </article>
-              );
-            }) : <div className="empty"><b>No projects linked yet</b><p>Your projects will appear here when Boston Picks creates them.</p></div>}
-          </section>
-
-          <section className="panel" id="milestones">
-            <div className="panel-title"><h2><CalendarClock /> Upcoming milestones</h2><span>{upcomingMilestones.length} open</span></div>
-            {upcomingMilestones.length ? (
-              <div className="upcoming-list">
-                {upcomingMilestones.map((milestone) => (
-                  <article className="upcoming-row" key={milestone.id}>
-                    <div>
-                      <small className="upcoming-project">{projectNameById.get(String(milestone.projectId)) || "Project"}</small>
-                      <strong>{milestone.title}</strong>
-                      {milestone.description && <p>{milestone.description}</p>}
-                    </div>
-                    <div className="upcoming-meta">
-                      <span className={`ms-pill ms-${milestone.status}`}>{milestone.status.replaceAll("_", " ")}</span>
-                      <small>{milestone.dueDate ? `Due ${formatDate(milestone.dueDate)}` : "Date TBC"}</small>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : <p className="muted">All recorded milestones are complete.</p>}
-          </section>
-
-          <div className="columns">
-            <section className="panel" id="updates">
-              <div className="panel-title"><h2><FileText /> Recent updates</h2></div>
-              {updates.length ? updates.map((update) => (
-                <article className="update" key={update.id}>
-                  <b>{update.projectName}</b><p>{update.message}</p><small>{new Date(update.createdAt).toLocaleString()}</small>
-                </article>
-              )) : <p className="muted">No project updates yet.</p>}
-            </section>
-
-            <section className="panel" id="support">
-              <div className="panel-title"><h2><LifeBuoy /> Support tickets</h2></div>
-              <form onSubmit={sendTicket}>
-                <label>Subject<input required minLength={3} maxLength={160} value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="Short summary of your request" /></label>
-                <label>How can we help?<textarea required minLength={10} maxLength={4000} rows={4} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Share details so our team can assist quickly." /></label>
-                <button className="primary" disabled={busy}>{busy ? "Sending…" : "Submit request"} <ArrowRight size={16} /></button>
-              </form>
-              {tickets.map((ticket) => {
-                const conversation = ticketMessages.filter((item) => String(item.ticketId) === String(ticket.id));
-                return (
-                  <article className="ticket" key={ticket.id}>
-                    <div className="ticket-head">
-                      <b>{ticket.subject}</b>
-                      <span className={`ms-pill ms-${ticket.status}`}>{ticket.status.replaceAll("_", " ")}</span>
-                    </div>
-                    <small>Opened {formatDate(ticket.createdAt)}</small>
-                    {(conversation.length ? conversation : [{ id: `initial-${ticket.id}`, authorName: customer.name, authorType: "customer" as const, message: ticket.message, createdAt: ticket.createdAt }]).map((item) => (
-                      <p className="ticket-message" key={item.id}><strong>{item.authorType === "staff" ? "Boston Picks" : item.authorName}</strong>{item.message}<small>{new Date(item.createdAt).toLocaleString()}</small></p>
-                    ))}
-                  </article>
-                );
-              })}
-            </section>
-          </div>
-
-          <section className="panel" id="account">
-            <div className="panel-title"><h2><ShieldCheck /> Account &amp; security</h2></div>
-            <div className="account-details"><span><small>Name</small><b>{customer.name}</b></span><span><small>Organisation</small><b>{customer.organisation}</b></span><span><small>Business email</small><b>{customer.email}</b></span></div>
-            <h3>Change password</h3>
-            <form className="password-form" onSubmit={changePassword}>
-              <label>Current password<input required type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label>
-              <label>New password<input required type="password" minLength={14} maxLength={200} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
-              <label>Confirm new password<input required type="password" minLength={14} maxLength={200} autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} /></label>
-              <button className="primary" disabled={busy}>{busy ? "Updating…" : "Update password"} <ArrowRight size={16} /></button>
-            </form>
-          </section>
-        </main>
-      </div>
+      <CustomerDashboard
+        apiBase={API}
+        appBase={BASE}
+        api={api}
+        customer={customer}
+        projects={projects}
+        milestones={milestones}
+        updates={updates}
+        tickets={tickets}
+        ticketMessages={ticketMessages}
+        documents={documents}
+        invoices={invoices}
+        payments={payments}
+        notifications={notifications}
+        loading={portalLoading}
+        onReload={loadPortal}
+        onCustomerChange={setCustomer}
+        onSignOut={() => void signOut()}
+      />
     );
   }
 
-  // Dedicated Login / Invitation Activation View
-  if (showAuth || activation) {
+  // Dedicated Login / Invitation Activation / Password Reset View
+  if (showAuth || authMode !== "login") {
     return (
       <main className="auth-wrap">
         <section className="auth-card">
@@ -661,21 +406,53 @@ export default function App() {
             <span className="brand-word">Boston <b>Picks</b><small>CUSTOMER PORTAL</small></span>
           </a>
           <span className="eyebrow">CUSTOMER ACCESS</span>
-          <h1>{activation ? "Activate your account" : "Customer sign in"}</h1>
-          <p>{activation ? "Set a secure password to activate your invitation." : "Sign in to view your project progress, milestones, updates and support requests."}</p>
+          <h1>
+            {authMode === "activate" ? "Activate your account" :
+             authMode === "forgot" ? "Reset password" :
+             authMode === "reset" ? "Set new password" :
+             "Customer sign in"}
+          </h1>
+          <p>
+            {authMode === "activate" ? "Set a secure password to activate your invitation." :
+             authMode === "forgot" ? "Enter your registered business email to receive a password reset link." :
+             authMode === "reset" ? "Use the reset token from your email to create a new password." :
+             "Sign in to view your projects, milestones, documents, invoices and support requests."}
+          </p>
           <form onSubmit={submitAuth}>
-            {activation ? <>
-              <label>Invitation token<input required autoComplete="one-time-code" value={token} onChange={(event) => setToken(event.target.value)} /></label>
-              <label>Create password<input required type="password" minLength={14} maxLength={200} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-              <label>Confirm password<input required type="password" minLength={14} maxLength={200} autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} /></label>
-            </> : <>
+            {(authMode === "activate" || authMode === "reset") && (
+              <>
+                <label>{authMode === "reset" ? "Reset token" : "Invitation token"}<input required autoComplete="one-time-code" value={token} onChange={(event) => setToken(event.target.value)} /></label>
+                <label>New password<input required type="password" minLength={14} maxLength={200} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+                <label>Confirm password<input required type="password" minLength={14} maxLength={200} autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} /></label>
+              </>
+            )}
+            {authMode === "forgot" && (
               <label>Business email<input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-              <label>Password<input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-            </>}
-            <button className="primary" disabled={busy}>{busy ? (activation ? "Activating…" : "Signing in…") : (activation ? "Activate account" : "Sign in")} <ArrowRight size={16} /></button>
+            )}
+            {authMode === "login" && (
+              <>
+                <label>Business email<input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+                <label>Password<input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+              </>
+            )}
+            <button className="primary" disabled={busy}>
+              {busy ? "Please wait…" :
+               authMode === "activate" ? "Activate account" :
+               authMode === "forgot" ? "Send reset link" :
+               authMode === "reset" ? "Update password" :
+               "Sign in"} <ArrowRight size={16} />
+            </button>
           </form>
 
-          {!activation && DEMO_MODE_ENABLED && (
+          <div className="auth-sublinks">
+            {authMode === "login" ? (
+              <button type="button" className="inline-link" onClick={() => { setAuthMode("forgot"); setError(""); setNotice(""); }}>Forgot password?</button>
+            ) : (
+              <button type="button" className="inline-link" onClick={() => { setAuthMode("login"); setError(""); setNotice(""); }}>Back to sign in</button>
+            )}
+          </div>
+
+          {authMode === "login" && DEMO_MODE_ENABLED && (
             <div className="demo-panel" aria-label="Demo customer credentials">
               <div className="demo-panel-head">
                 <Sparkles size={15} />
@@ -735,7 +512,7 @@ export default function App() {
             <div className="hero-copy">
               <span className="eyebrow eyebrow-light">BOSTON PICKS · CLIENT SERVICES</span>
               <h1>Transforming ideas into <em>intelligent solutions.</em></h1>
-              <p>Explore our software, digital marketing, creative and AI services—then sign in to your private customer portal to follow live project milestones, updates and support conversations.</p>
+              <p>Explore our software, digital marketing, creative and AI services—then sign in to your private customer portal to follow live projects, documents, invoices and support conversations.</p>
               <div className="hero-actions">
                 <a className="btn-accent" href="#services">Explore services <ArrowRight size={16} /></a>
                 <button type="button" className="btn-ghost" onClick={openLogin}>Customer login</button>
@@ -751,8 +528,8 @@ export default function App() {
               <h2>Everything about your project in one place.</h2>
               <ul className="hero-list">
                 <li><CheckCircle2 size={17} /> <span><strong>Live progress</strong> — status and completion percentage</span></li>
-                <li><CheckCircle2 size={17} /> <span><strong>Milestones</strong> — deliverables, statuses and due dates</span></li>
-                <li><CheckCircle2 size={17} /> <span><strong>Project updates</strong> — dated notes from your delivery team</span></li>
+                <li><CheckCircle2 size={17} /> <span><strong>Documents</strong> — download deliverables and upload files</span></li>
+                <li><CheckCircle2 size={17} /> <span><strong>Invoices</strong> — payment history and outstanding balances</span></li>
                 <li><CheckCircle2 size={17} /> <span><strong>Support threads</strong> — direct tickets and reply history</span></li>
               </ul>
               <button type="button" className="btn-accent full" onClick={openLogin}>
@@ -783,11 +560,7 @@ export default function App() {
                     <ul>
                       {service.items.map((item) => <li key={item}>{item}</li>)}
                     </ul>
-                    <button
-                      type="button"
-                      className="service-cta"
-                      onClick={() => enquireForService(service.solution)}
-                    >
+                    <button type="button" className="service-cta" onClick={() => enquireForService(service.solution)}>
                       Enquire about this service <ArrowRight size={15} />
                     </button>
                   </article>
@@ -805,11 +578,7 @@ export default function App() {
                 <h2>Scrapify.ai — digital waste management platform concept.</h2>
                 <p>Scrapify.ai is designed to connect waste generators and waste collectors. It focuses on structured listings, location-based discovery, clearer material categorisation and recovery coordination.</p>
                 <div className="hero-actions">
-                  <button
-                    type="button"
-                    className="btn-accent"
-                    onClick={() => enquireForService("Scrapify.ai", "Product demonstration")}
-                  >
+                  <button type="button" className="btn-accent" onClick={() => enquireForService("Scrapify.ai", "Product demonstration")}>
                     Enquire about Scrapify.ai <ArrowRight size={15} />
                   </button>
                 </div>
